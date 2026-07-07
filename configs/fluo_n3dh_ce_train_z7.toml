@@ -1,0 +1,51 @@
+[data]
+dataset_name = "fluo-n3dh-ce-train-z7"
+root = "../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE"
+output_dir = "outputs"
+position_glob = "0?"
+timepoint_glob = "t*.tif"
+
+[voxel_size]
+z = 1.0
+y = 1.0
+x = 1.0
+unit = "isotropic-upsampled-pixel"
+
+[preprocess]
+lower_percentile = 1.0
+upper_percentile = 99.8
+contour_sigma = 1.0
+contour_percentile = 99.5
+invert_intensity = false
+z_upsample_factor = 7.0
+z_upsample_order = 1
+
+[ultrack.data]
+n_workers = 0
+database_file_name = "data.db"
+
+[ultrack.segmentation]
+n_workers = 0
+threshold = 0.68
+min_area = 1000
+min_area_factor = 1.0
+max_area = 400000
+min_frontier = 0.3
+anisotropy_penalization = 0.0
+
+[ultrack.linking]
+n_workers = 0
+max_distance = 14.0
+max_neighbors = 3
+distance_weight = 0.0
+
+[ultrack.tracking]
+n_threads = -1
+solver_name = ""
+appear_weight = -1.0
+disappear_weight = -1.0
+division_weight = -0.5
+window_size = 3
+overlap_size = 1
+solution_gap = 0.1
+time_limit = 300

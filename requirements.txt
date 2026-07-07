@@ -1,0 +1,5 @@
+ultrack
+tifffile
+dask[array]
+scikit-image<0.26
+tomli; python_version < "3.11"

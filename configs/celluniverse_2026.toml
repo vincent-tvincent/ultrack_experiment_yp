@@ -1,0 +1,47 @@
+[data]
+dataset_name = "2026"
+root = "../celluniverse/2026"
+output_dir = "outputs"
+position_glob = "Pos*"
+timepoint_glob = "SPIMA/SPIMA_t*.tif"
+
+[voxel_size]
+z = 0.65
+y = 0.1625
+x = 0.1625
+unit = "micrometer"
+
+[preprocess]
+lower_percentile = 1.0
+upper_percentile = 99.8
+contour_sigma = 1.0
+contour_percentile = 99.5
+invert_intensity = false
+
+[ultrack.data]
+n_workers = 0
+database_file_name = "data.db"
+
+[ultrack.segmentation]
+n_workers = 0
+threshold = 0.35
+min_area = 200
+max_area = 1000000
+min_frontier = 0.05
+anisotropy_penalization = 0.0
+
+[ultrack.linking]
+n_workers = 0
+max_distance = 25.0
+max_neighbors = 5
+distance_weight = 0.0
+
+[ultrack.tracking]
+n_threads = -1
+solver_name = ""
+appear_weight = -0.001
+disappear_weight = -0.001
+division_weight = -0.001
+window_size = 25
+overlap_size = 2
+solution_gap = 0.001

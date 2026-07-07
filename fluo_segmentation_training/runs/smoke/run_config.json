@@ -1,0 +1,20 @@
+{
+  "data_root": "../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE",
+  "train_positions": [
+    "01"
+  ],
+  "val_positions": [
+    "02"
+  ],
+  "patch_size": [
+    8,
+    64,
+    64
+  ],
+  "base_channels": 4,
+  "boundary_dilation": 1,
+  "device": "cpu",
+  "torch_threads": 10,
+  "train_frames": 195,
+  "val_frames": 190
+}

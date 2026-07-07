@@ -1,0 +1,26 @@
+  .venv/
+  .cache/
+  outputs/
+  fluo_segmentation_training/runs/
+  **/__pycache__/
+  *.pyc
+  **/._*
+  .DS_Store
+  EOF
+
+  git rm -r --cached .
+  git add .gitignore README.md requirements.txt configs docs fluo_segmentation_training scripts
+  git commit --amend -m "Initial ultrack experiment pipeline"
+
+  git ls-files | rg '(^\.venv/|^outputs/|^\.cache/|(^|/)._|__pycache__|\.pyc$)' || echo "tracked files look clean"
+
+  git push -u origin master
+ printf '%s\n' \
+  '.venv/' \
+  '.cache/' \
+  'outputs/' \
+  'fluo_segmentation_training/runs/' \
+  '**/__pycache__/' \
+  '*.pyc' \
+  '**/._*' \
+  '.DS_Store' > .gitignore
