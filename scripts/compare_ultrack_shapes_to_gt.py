@@ -288,7 +288,7 @@ def write_summary(pred_matches: pd.DataFrame, gt_matches: pd.DataFrame, frame_co
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("outputs/fluo-n3dh-ce-train/01/ultrack_workdir/data.db"))
-    parser.add_argument("--gt-tra", type=Path, default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/TRA"))
+    parser.add_argument("--gt-tra", type=Path, default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/TRA"))
     parser.add_argument("--frames", default="0-190")
     parser.add_argument("--z-scale", type=float, default=7.0)
     parser.add_argument(

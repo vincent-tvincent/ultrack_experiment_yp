@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 
-DEFAULT_DATA_ROOT = Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE")
+DEFAULT_DATA_ROOT = Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE")
 
 
 def parse_csv(value: str) -> list[str]:

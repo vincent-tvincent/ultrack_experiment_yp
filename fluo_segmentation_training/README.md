@@ -10,10 +10,10 @@ raw 3D frame -> foreground probability + contour/boundary probability
 It uses the Cell Tracking Challenge Fluo-N3DH-CE training data:
 
 ```text
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/02
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/02_ST/SEG
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/02
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/02_ST/SEG
 ```
 
 The model is intentionally direct: a 3D U-Net with two output channels. Channel

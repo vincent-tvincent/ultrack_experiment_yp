@@ -272,8 +272,8 @@ def render_time_movie(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw-dir", type=Path, default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01"))
-    parser.add_argument("--seg-dir", type=Path, default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG"))
+    parser.add_argument("--raw-dir", type=Path, default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01"))
+    parser.add_argument("--seg-dir", type=Path, default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG"))
     parser.add_argument("--tracks", type=Path, default=Path("outputs/fluo-n3dh-ce-train-st-seg/01/tracks.csv"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/fluo-n3dh-ce-train-st-seg/01/napari_3d"))
     parser.add_argument("--snapshot-frames", default="0,50,100,150,190")

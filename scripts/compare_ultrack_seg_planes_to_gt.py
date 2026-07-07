@@ -90,7 +90,7 @@ def compare_plane(con: sqlite3.Connection, seg_path: Path, pred_z_scale: float) 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("outputs/fluo-n3dh-ce-train/01/ultrack_workdir/data.db"))
-    parser.add_argument("--gt-seg", type=Path, default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/SEG"))
+    parser.add_argument("--gt-seg", type=Path, default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/SEG"))
     parser.add_argument(
         "--pred-z-scale",
         type=float,

@@ -41,6 +41,12 @@ def main() -> None:
     parser.add_argument("--val-every", type=int, default=250)
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--boundary-dilation", type=int, default=1)
+    parser.add_argument("--resume", type=Path, help="Resume model and optimizer state from a checkpoint.")
+    parser.add_argument(
+        "--reset-optimizer",
+        action="store_true",
+        help="When resuming, load model weights but start a fresh optimizer.",
+    )
     args = parser.parse_args()
 
     seed_everything(args.seed)
@@ -83,6 +89,20 @@ def main() -> None:
 
     model = UNet3D(base_channels=args.base_channels).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, foreach=False)
+    start_step = 0
+
+    if args.resume is not None:
+        checkpoint = torch.load(args.resume, map_location="cpu")
+        model.load_state_dict(checkpoint["model"])
+        start_step = int(checkpoint.get("step", 0))
+        if not args.reset_optimizer:
+            optimizer.load_state_dict(checkpoint["optimizer"])
+            move_optimizer_state(optimizer, device)
+        if start_step >= args.steps:
+            raise SystemExit(
+                f"Resume checkpoint is already at step {start_step}; "
+                f"--steps must be larger than that."
+            )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     metadata = {
@@ -96,14 +116,21 @@ def main() -> None:
         "torch_threads": threads,
         "train_frames": len(train_records),
         "val_frames": len(val_records),
+        "resume_from": str(args.resume) if args.resume else None,
+        "resume_step": start_step,
+        "reset_optimizer": args.reset_optimizer,
     }
     (args.output_dir / "run_config.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     print(f"device={device} torch_threads={threads}")
     print(f"train frames={len(train_records)} val frames={len(val_records)} output={args.output_dir}")
+    if args.resume is not None:
+        print(f"resumed from {args.resume} at step {start_step}")
 
     train_iter = iter(train_loader)
-    progress = tqdm(range(1, args.steps + 1), desc="training")
+    progress = tqdm(range(start_step + 1, args.steps + 1), desc="training")
+    best_val_loss = float("inf")
+    best_boundary_dice = float("-inf")
     for step in progress:
         try:
             images, targets = next(train_iter)
@@ -131,6 +158,39 @@ def main() -> None:
                 f"step={step} val_loss={val_loss:.4f} "
                 f"foreground_dice={val_dice[0]:.4f} boundary_dice={val_dice[1]:.4f}"
             )
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                best_metadata = {
+                    **metadata,
+                    "best_step": step,
+                    "best_val_loss": val_loss,
+                    "best_foreground_dice": val_dice[0],
+                    "best_boundary_dice": val_dice[1],
+                }
+                save_checkpoint(
+                    args.output_dir / "checkpoint_best.pt",
+                    model,
+                    optimizer,
+                    step,
+                    best_metadata,
+                )
+            if val_dice[1] > best_boundary_dice:
+                best_boundary_dice = val_dice[1]
+                best_boundary_metadata = {
+                    **metadata,
+                    "best_step": step,
+                    "best_val_loss": val_loss,
+                    "best_foreground_dice": val_dice[0],
+                    "best_boundary_dice": val_dice[1],
+                    "best_metric": "boundary_dice",
+                }
+                save_checkpoint(
+                    args.output_dir / "checkpoint_best_boundary.pt",
+                    model,
+                    optimizer,
+                    step,
+                    best_boundary_metadata,
+                )
 
         if step % args.save_every == 0 or step == args.steps:
             save_checkpoint(args.output_dir / f"checkpoint_step_{step:06d}.pt", model, optimizer, step, metadata)
@@ -185,6 +245,13 @@ def save_checkpoint(
         path,
     )
     print(f"wrote {path}")
+
+
+def move_optimizer_state(optimizer: torch.optim.Optimizer, device: torch.device) -> None:
+    for state in optimizer.state.values():
+        for key, value in state.items():
+            if torch.is_tensor(value):
+                state[key] = value.to(device)
 
 
 if __name__ == "__main__":

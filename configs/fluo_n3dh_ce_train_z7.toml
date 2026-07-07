@@ -1,6 +1,6 @@
 [data]
 dataset_name = "fluo-n3dh-ce-train-z7"
-root = "../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE"
+root = "/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE"
 output_dir = "outputs"
 position_glob = "0?"
 timepoint_glob = "t*.tif"

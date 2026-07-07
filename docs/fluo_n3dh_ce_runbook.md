@@ -15,7 +15,7 @@ For a reliable baseline, we exported tracks directly from the CTC silver-truth
 segmentation masks:
 
 ```text
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG
 ```
 
 That result is annotation-based, not a raw-image automatic segmenter. It is
@@ -39,12 +39,12 @@ raw 3D frame -> foreground probability + contour/boundary probability -> Ultrack
 Expected local data:
 
 ```text
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01/t000.tif
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG/man_seg000.tif
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/TRA/man_track.txt
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/02/t000.tif
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/02_ST/SEG/man_seg000.tif
-../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/02_GT/TRA/man_track.txt
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01/t000.tif
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG/man_seg000.tif
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/TRA/man_track.txt
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/02/t000.tif
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/02_ST/SEG/man_seg000.tif
+/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/02_GT/TRA/man_track.txt
 ```
 
 The z spacing is strongly anisotropic. For visualization and coordinate export,
@@ -72,8 +72,8 @@ Export tracks from the provided `ST/SEG` source for sequence `01`:
 
 ```bash
 python scripts/export_tracks_from_seg_source.py \
-  --seg-dir ../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG \
-  --lineage ../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/TRA/man_track.txt \
+  --seg-dir /home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG \
+  --lineage /home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/TRA/man_track.txt \
   --frames 0-190 \
   --z-scale 7 \
   --output-dir outputs/fluo-n3dh-ce-train-st-seg/01

@@ -155,7 +155,7 @@ def main() -> None:
     parser.add_argument(
         "--gt-tra",
         type=Path,
-        default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/TRA"),
+        default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/TRA"),
     )
     parser.add_argument("--frames", default="0-190")
     parser.add_argument("--z-scales", default="1,7")

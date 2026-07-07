@@ -123,12 +123,12 @@ def main() -> None:
     parser.add_argument(
         "--seg-dir",
         type=Path,
-        default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_ST/SEG"),
+        default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_ST/SEG"),
     )
     parser.add_argument(
         "--lineage",
         type=Path,
-        default=Path("../celluniverse/fluo-n3dh-ce/data/Fluo-N3DH-CE/01_GT/TRA/man_track.txt"),
+        default=Path("/home/blue-lobster/p2/UCI/CS295p/images/Fluo-N3DH-CE/01_GT/TRA/man_track.txt"),
     )
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/fluo-n3dh-ce-train-st-seg/01"))
     parser.add_argument("--frames", default="0-190")
