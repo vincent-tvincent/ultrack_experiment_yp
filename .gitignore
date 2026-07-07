@@ -1,7 +1,11 @@
 .venv/
 .cache/
 outputs/
-fluo_segmentation_training/runs/
+fluo_segmentation_training/runs/*
+!fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/
+fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/*
+!fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/checkpoint_best.pt
+!fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/checkpoint_best_boundary.pt
 **/__pycache__/
 *.pyc
 **/._*
