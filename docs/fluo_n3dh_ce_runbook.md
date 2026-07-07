@@ -218,42 +218,55 @@ couple of hours, depending on batch size and patch size.
 
 ## Predict Foreground and Contour Maps
 
-After training:
+After training, or when using the saved best checkpoint from the CUDA recovery
+run:
 
 ```bash
 python fluo_segmentation_training/predict_fluo_maps.py \
-  --checkpoint fluo_segmentation_training/runs/fluo_01_to_02_mps/checkpoint_last.pt \
-  --positions 02 \
+  --checkpoint fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/checkpoint_best_boundary.pt \
+  --positions 01 \
   --frames 0-190 \
-  --output-dir outputs/fluo_unet_maps
+  --output-dir outputs/fluo_unet_maps_best_boundary \
+  --device cuda \
+  --compress
 ```
 
 This writes:
 
 ```text
-outputs/fluo_unet_maps/02/foreground/t000.tif
-outputs/fluo_unet_maps/02/contours/t000.tif
+outputs/fluo_unet_maps_best_boundary/01/foreground/t000.tif
+outputs/fluo_unet_maps_best_boundary/01/contours/t000.tif
 ```
 
 The maps are `float32` probabilities in `[0, 1]`.
 
 ## Pair Predicted Maps With Ultrack
 
-The next integration step is to make `scripts/run_ultrack_celluniverse.py` read
-predicted map directories instead of constructing foreground/contours from raw
-thresholds. The intended Ultrack inputs are:
+`scripts/run_ultrack_celluniverse.py` can now read learned foreground and
+contour probability maps instead of constructing them from raw thresholding.
+The dedicated config is:
 
-```python
-foreground = foreground_probability > threshold
-contours = contour_probability
-tracker.track(foreground=foreground, contours=contours)
+```text
+configs/fluo_n3dh_ce_train_learned_best.toml
+```
+
+It points at:
+
+```text
+fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/checkpoint_best_boundary.pt
+```
+
+When maps are missing, the runner predicts them into:
+
+```text
+outputs/fluo_unet_maps_best_boundary
 ```
 
 Start with one short validation window before a full solve:
 
 ```bash
 python scripts/run_ultrack_celluniverse.py \
-  --config configs/fluo_n3dh_ce_train.toml \
+  --config configs/fluo_n3dh_ce_train_learned_best.toml \
   --position 01 \
   --max-timepoints 10 \
   --overwrite \
@@ -262,6 +275,14 @@ python scripts/run_ultrack_celluniverse.py \
 
 Then solve a short window. CBC is available but slow; Gurobi is preferred if
 available.
+
+The one-frame integration smoke test produced learned maps and completed
+Ultrack segmentation:
+
+```text
+input shape (1, 35, 512, 708)
+after segment: nodes=451, links=0, overlaps=521
+```
 
 ## What Not To Confuse
 

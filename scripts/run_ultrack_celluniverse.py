@@ -155,6 +155,32 @@ def import_runtime_dependencies() -> tuple[Any, Any, Any, Any, Any, Any, Any]:
     return da, delayed, np, tifffile, filters, ndi, (MainConfig, Tracker)
 
 
+def import_learned_segmentation_dependencies() -> tuple[Any, Any, Any, Any, Any, Any]:
+    training_root = PROJECT_ROOT / "fluo_segmentation_training"
+    if str(training_root) not in sys.path:
+        sys.path.insert(0, str(training_root))
+
+    missing = [
+        name
+        for name in ("torch", "tifffile")
+        if importlib.util.find_spec(name) is None
+    ]
+    if missing:
+        joined = ", ".join(missing)
+        raise SystemExit(
+            f"Missing learned-segmentation dependencies: {joined}. "
+            "Install them with `python -m pip install -r fluo_segmentation_training/requirements.txt`."
+        )
+
+    import torch
+    import tifffile
+    from fluo_seg_training.common import configure_torch_threads, parse_patch_size, pick_device
+    from fluo_seg_training.model import UNet3D
+    from predict_fluo_maps import imwrite_float, predict_volume
+
+    return torch, tifffile, configure_torch_threads, parse_patch_size, pick_device, (UNet3D, predict_volume, imwrite_float)
+
+
 def parse_crop(crop: str | None) -> tuple[slice, slice, slice] | None:
     if not crop:
         return None
@@ -178,6 +204,13 @@ def tiff_shape(path: Path) -> tuple[int, ...]:
 
     with tifffile.TiffFile(path) as tf:
         return tuple(tf.series[0].shape)
+
+
+def parse_frame_number(path: Path) -> int:
+    stem = path.stem
+    if not stem.startswith("t"):
+        raise ValueError(f"Expected Fluo frame filename like t000.tif, got {path.name}")
+    return int(stem[1:])
 
 
 def print_discovery(positions: list[PositionInput], selected: list[PositionInput] | None = None) -> None:
@@ -395,16 +428,172 @@ def build_lazy_inputs(
     return norm, contours
 
 
+def learned_maps_config(config: dict[str, Any]) -> dict[str, Any] | None:
+    learned = config.get("learned_segmentation")
+    if not learned or not learned.get("enabled", False):
+        return None
+    return learned
+
+
+def learned_maps_root(config: dict[str, Any], config_path: Path) -> Path:
+    learned = learned_maps_config(config)
+    if learned is None:
+        raise ValueError("learned_segmentation is not enabled")
+    return resolve_path(learned.get("maps_dir", "outputs/fluo_unet_maps"), config_path.parent.parent)
+
+
+def selected_frame_numbers(position: PositionInput) -> list[int]:
+    return [parse_frame_number(path) for path in position.timepoints]
+
+
+def expected_map_paths(maps_root: Path, position: PositionInput) -> list[tuple[Path, Path]]:
+    pairs = []
+    for frame in selected_frame_numbers(position):
+        pairs.append(
+            (
+                maps_root / position.name / "foreground" / f"t{frame:03d}.tif",
+                maps_root / position.name / "contours" / f"t{frame:03d}.tif",
+            )
+        )
+    return pairs
+
+
+def ensure_learned_maps(
+    position: PositionInput,
+    config: dict[str, Any],
+    config_path: Path,
+) -> None:
+    learned = learned_maps_config(config)
+    if learned is None:
+        return
+
+    maps_root = learned_maps_root(config, config_path)
+    missing = [
+        path
+        for pair in expected_map_paths(maps_root, position)
+        for path in pair
+        if not path.exists()
+    ]
+    if not missing and not learned.get("overwrite_maps", False):
+        print(f"using learned maps from {maps_root / position.name}")
+        return
+
+    torch, tifffile, configure_torch_threads, parse_patch_size, pick_device, model_helpers = (
+        import_learned_segmentation_dependencies()
+    )
+    UNet3D, predict_volume, imwrite_float = model_helpers
+
+    checkpoint_path = resolve_path(learned["checkpoint"], config_path.parent.parent)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    metadata = checkpoint.get("metadata", {})
+    patch_size = (
+        parse_patch_size(learned["patch_size"])
+        if "patch_size" in learned
+        else tuple(metadata.get("patch_size", (16, 128, 128)))
+    )
+    overlap = parse_patch_size(learned.get("overlap", "4,32,32"))
+    base_channels = int(metadata.get("base_channels", learned.get("base_channels", 16)))
+    device = pick_device(learned.get("device", "auto"))
+    threads = configure_torch_threads(int(learned.get("torch_threads", 0)) or None)
+    compress = bool(learned.get("compress", False))
+
+    model = UNet3D(base_channels=base_channels)
+    model.load_state_dict(checkpoint["model"])
+    model.to(device)
+    model.eval()
+
+    frames = selected_frame_numbers(position)
+    print(
+        "predicting learned maps: "
+        f"position={position.name} frames={frames[0]}..{frames[-1]} "
+        f"checkpoint={checkpoint_path} device={device} torch_threads={threads}"
+    )
+
+    foreground_dir = maps_root / position.name / "foreground"
+    contours_dir = maps_root / position.name / "contours"
+    foreground_dir.mkdir(parents=True, exist_ok=True)
+    contours_dir.mkdir(parents=True, exist_ok=True)
+
+    for raw_path, frame in zip(position.timepoints, frames, strict=True):
+        foreground_path = foreground_dir / f"t{frame:03d}.tif"
+        contours_path = contours_dir / f"t{frame:03d}.tif"
+        if (
+            foreground_path.exists()
+            and contours_path.exists()
+            and not learned.get("overwrite_maps", False)
+        ):
+            continue
+        raw = tifffile.imread(raw_path)
+        foreground, contours = predict_volume(model, raw, patch_size, overlap, device)
+        imwrite_float(foreground_path, foreground, compress)
+        imwrite_float(contours_path, contours, compress)
+
+
+def read_map_tiff(
+    path: str,
+    crop: tuple[slice, slice, slice] | None,
+    tifffile: Any,
+    np: Any,
+) -> Any:
+    arr = tifffile.imread(path)
+    if arr.ndim == 2:
+        arr = arr[None, :, :]
+    if arr.ndim != 3:
+        raise ValueError(f"Expected a 3D TIFF map at {path}, got shape {arr.shape}")
+    if crop is not None:
+        arr = arr[crop]
+    return arr.astype(np.float32, copy=False)
+
+
+def build_lazy_learned_map_inputs(
+    position: PositionInput,
+    config: dict[str, Any],
+    config_path: Path,
+    crop: tuple[slice, slice, slice] | None,
+    deps: tuple[Any, Any, Any, Any, Any, Any, Any],
+) -> tuple[Any, Any]:
+    da, delayed, np, tifffile, _, _, _ = deps
+    maps_root = learned_maps_root(config, config_path)
+    pairs = expected_map_paths(maps_root, position)
+    if not pairs:
+        raise ValueError(f"No learned-map paths for {position.name}")
+
+    sample = read_map_tiff(str(pairs[0][0]), crop, tifffile, np)
+    spatial_shape = sample.shape
+
+    foreground_frames = [
+        da.from_delayed(
+            delayed(read_map_tiff)(str(foreground_path), crop, tifffile, np),
+            shape=spatial_shape,
+            dtype=np.float32,
+        )
+        for foreground_path, _ in pairs
+    ]
+    contour_frames = [
+        da.from_delayed(
+            delayed(read_map_tiff)(str(contour_path), crop, tifffile, np),
+            shape=spatial_shape,
+            dtype=np.float32,
+        )
+        for _, contour_path in pairs
+    ]
+    foreground = da.stack(foreground_frames, axis=0).rechunk((1,) + spatial_shape)
+    contours = da.stack(contour_frames, axis=0).rechunk((1,) + spatial_shape)
+    return foreground, contours
+
+
 def write_run_metadata(
     output_dir: Path,
     position: PositionInput,
     config: dict[str, Any],
     shape: tuple[int, ...],
+    input_source: str,
 ) -> None:
     metadata = {
         "position": position.name,
         "timepoints": [str(p) for p in position.timepoints],
         "shape_tzyx": shape,
+        "input_source": input_source,
         "voxel_size": config.get("voxel_size", {}),
         "config": config,
     }
@@ -526,8 +715,15 @@ def run_position(
     print(f"using {auto_workers} CPU workers where config values are 0")
 
     if start_at == "segment":
-        foreground, contours = build_lazy_inputs(position, config["preprocess"], crop, deps)
-        write_run_metadata(output_dir, position, config, tuple(foreground.shape))
+        learned = learned_maps_config(config)
+        if learned is None:
+            foreground, contours = build_lazy_inputs(position, config["preprocess"], crop, deps)
+            input_source = "raw_preprocess"
+        else:
+            ensure_learned_maps(position, config, config_path)
+            foreground, contours = build_lazy_learned_map_inputs(position, config, config_path, crop, deps)
+            input_source = "learned_segmentation_maps"
+        write_run_metadata(output_dir, position, config, tuple(foreground.shape), input_source)
         print(f"input shape {tuple(foreground.shape)}")
         tracker.segment(foreground=foreground, contours=contours)
         print_database_counts(main_config.data_config.database_path, "after segment")

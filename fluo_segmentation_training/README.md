@@ -121,21 +121,34 @@ python fluo_segmentation_training/train_fluo_unet.py \
 
 ```bash
 python fluo_segmentation_training/predict_fluo_maps.py \
-  --checkpoint fluo_segmentation_training/runs/fluo_01_02_mps_b16/checkpoint_last.pt \
+  --checkpoint fluo_segmentation_training/runs/fluo_01_to_02_cuda_b16_recover_from_6k/checkpoint_best_boundary.pt \
   --positions 01 \
   --frames 0-190 \
-  --output-dir outputs/fluo_unet_maps
+  --output-dir outputs/fluo_unet_maps_best_boundary \
+  --device cuda \
+  --compress
 ```
 
 This writes:
 
 ```text
-outputs/fluo_unet_maps/01/foreground/t000.tif
-outputs/fluo_unet_maps/01/contours/t000.tif
+outputs/fluo_unet_maps_best_boundary/01/foreground/t000.tif
+outputs/fluo_unet_maps_best_boundary/01/contours/t000.tif
 ...
 ```
 
 The TIFFs are `float32` probabilities in `[0, 1]`.
+
+The Ultrack runner can also predict missing maps automatically through:
+
+```bash
+python scripts/run_ultrack_celluniverse.py \
+  --config configs/fluo_n3dh_ce_train_learned_best.toml \
+  --position 01 \
+  --max-timepoints 10 \
+  --overwrite \
+  --stop-after link
+```
 
 ## Notes
 
